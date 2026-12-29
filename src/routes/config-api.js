@@ -117,8 +117,9 @@ router.get('/languages', (req, res) => {
         LANGUAGE_TABLE.forEach(lang => {
             const name = lang.name;
             if (lang.alpha2) lookup[lang.alpha2.toLowerCase()] = name;
-            if (lang.alpha3B) lookup[lang.alpha3B.toLowerCase()] = name;
-            if (lang.alpha3T) lookup[lang.alpha3T.toLowerCase()] = name;
+            // Regional tags share their base language's three-letter code.
+            if (lang.alpha3B) lookup[lang.alpha3B.toLowerCase()] ??= name;
+            if (lang.alpha3T) lookup[lang.alpha3T.toLowerCase()] ??= name;
         });
         Object.entries(SPECIAL_CODE_MAPPINGS).forEach(([code, mappedCode]) => {
             const lang = getByAnyCode(mappedCode);

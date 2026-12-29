@@ -61,6 +61,7 @@ Open `/configure` in your browser to access the configuration page.
 
 - Set your native language first for best results
 - Add English as a fallback for international content
+- Choose **Portuguese** for subtitles tagged as Portuguese without a region or as Portuguese from Portugal. **Portuguese (Portugal)** and **Portuguese (Brazil)** each require that specific region. Select both regional options to include both.
 
 ## 🚀 Self-Hosting
 

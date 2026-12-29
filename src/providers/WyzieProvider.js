@@ -777,8 +777,9 @@ class WyzieProvider extends BaseProvider {
             log('warn', `[WyzieProvider] Unknown source codename: "${source}", add it to SOURCE_CODENAME_MAP`);
         }
 
-        const baseCode = String(sub.lang || sub.language || 'und').split('-')[0].toLowerCase();
-        const language = baseCode.length === 2 ? baseCode : (toAlpha2(baseCode)?.split('-')[0] || 'und');
+        const rawCode = String(sub.lang || sub.language || 'und');
+        const baseCode = rawCode.split('-')[0].toLowerCase();
+        const language = toAlpha2(rawCode) || (baseCode.length === 2 ? baseCode : toAlpha2(baseCode)) || 'und';
         let formatInfo = this._detectFormatFromUrl(sub.url);
         const rawFileName = sub.fileName || null;
         const fileName = this._isUsefulFileName(rawFileName) ? rawFileName : null;
