@@ -1,6 +1,6 @@
 'use strict';
 
-const { mapStremioToWyzie, mapWyzieToStremio, toCanonical } = require('../../src/languages');
+const { mapWyzieToStremio, sameLanguage, toCanonical } = require('../../src/languages');
 const { log } = require('../../src/utils');
 const { SUBSRC_KEY_PLACEHOLDER } = require('../cache/response-cache');
 const { getSourceDisplayName } = require('../providers/WyzieProvider');
@@ -26,10 +26,9 @@ function prioritizeByLanguage(subtitles, languages, maxPerLang = 0) {
     const wantedPairs = languages
         .map((stremio) => ({
             stremio,
-            tag: (toCanonical(stremio) || stremio).toLowerCase(),
-            wyzie: (mapStremioToWyzie(stremio) || '').toLowerCase()
+            tag: toCanonical(stremio)?.toLowerCase()
         }))
-        .filter((p) => p.wyzie);
+        .filter((p) => p.tag);
 
     const byLanguage = Object.create(null);
     for (const lang of languages) byLanguage[lang] = [];
@@ -39,9 +38,8 @@ function prioritizeByLanguage(subtitles, languages, maxPerLang = 0) {
     for (const sub of subtitles) {
         const raw = sub.lang || sub.language || '';
         const subLang = (toCanonical(raw) || raw).toLowerCase();
-        const subBase = (mapStremioToWyzie(raw) || subLang.split('-')[0] || '').toLowerCase();
         const exact = wantedPairs.find((p) => p.tag === subLang);
-        const matched = exact || wantedPairs.find((p) => p.wyzie === subBase);
+        const matched = exact || wantedPairs.find((p) => sameLanguage(p.tag, subLang));
         if (matched) {
             byLanguage[matched.stremio].push(sub);
             if (exact) exactMatches.add(sub);

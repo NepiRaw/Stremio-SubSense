@@ -160,7 +160,8 @@ const LANGUAGE_TABLE = [
     { alpha2: 'fa', alpha3B: 'per', alpha3T: 'fas', name: 'Persian', nativeName: 'فارسی', providerCodes: { yify: 'persian', yifyAlt: 'farsi', tvsubtitles: 'fa' } },
     { alpha2: 'pl', alpha3B: 'pol', alpha3T: 'pol', name: 'Polish', nativeName: 'polski', providerCodes: { yify: 'polish', tvsubtitles: 'pl' } },
     { alpha2: 'pt', alpha3B: 'por', alpha3T: 'por', name: 'Portuguese', nativeName: 'Português', providerCodes: { yify: 'portuguese', tvsubtitles: 'pt' } },
-    { alpha2: 'pt-BR', alpha3B: 'por', alpha3T: 'por', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', providerCodes: { yify: 'brazilian', yifyAlt: 'brazilian-portuguese', tvsubtitles: 'br' } },
+    { alpha2: 'pt-PT', alpha3B: 'por', alpha3T: 'por', name: 'Portuguese (Portugal)', nativeName: 'Português (Portugal)' },
+    { alpha2: 'pt-BR', alpha3B: 'por', alpha3T: 'por', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', providerCodes: { yify: 'brazilian', yifyAlt: 'brazilian-portuguese', tvsubtitles: 'br', subsource: 'brazilian_portuguese' } },
     { alpha2: 'qu', alpha3B: 'que', alpha3T: 'que', name: 'Quechua', nativeName: 'Runa Simi' },
     { alpha2: 'ro', alpha3B: 'rum', alpha3T: 'ron', name: 'Romanian', nativeName: 'română', providerCodes: { yify: 'romanian', tvsubtitles: 'ro' } },
     { alpha2: 'rm', alpha3B: 'roh', alpha3T: 'roh', name: 'Romansh', nativeName: 'rumantsch grischun' },
@@ -294,7 +295,7 @@ const SUBSOURCE_REGIONAL_MAP = {
 // Map SubDL code → ISO 639-1 (alpha2)
 const SUBDL_CODE_MAP = {
     'AR': 'ar',      // Arabic
-    'BR_PT': 'pt',   // Brazilian Portuguese (maps to Portuguese base; pt-BR handled via regional)
+    'BR_PT': 'pt-BR', // Brazilian Portuguese
     'DA': 'da',      // Danish
     'NL': 'nl',      // Dutch
     'EN': 'en',      // English
@@ -371,7 +372,7 @@ const SUBDL_ALPHA2_TO_CODE = {
     'mk': 'MK', 'ms': 'MS', 'ml': 'ML', 'pl': 'PL', 'pt': 'PT',
     'ru': 'RU', 'sr': 'SR', 'si': 'SI', 'sk': 'SK', 'sl': 'SL',
     'tl': 'TL', 'ta': 'TA', 'te': 'TE', 'th': 'TH', 'tr': 'TR',
-    'uk': 'UK', 'ur': 'UR',
+    'uk': 'UK', 'ur': 'UR', 'pt-PT': 'PT', 'pt-BR': 'BR_PT',
 };
 
 // ============================================================
@@ -481,10 +482,8 @@ function getBySubsourceCode(code) {
     const nameIdx = _indexByName.get(lower);
     if (nameIdx !== undefined) return LANGUAGE_TABLE[nameIdx];
     
-    // Handle regional variants (e.g., 'brazilian_portuguese' -> Portuguese)
-    // Map SubSource regional codes back to their base language
+    // Fall back to the base language for variants without a dedicated tag.
     const SUBSOURCE_REGIONAL_TO_BASE = {
-        'brazilian_portuguese': 'pt',
         'chinese_simplified': 'zh',
         'chinese_traditional': 'zh',
         'chinese_cantonese': 'zh',
@@ -528,7 +527,6 @@ function toSubdlCode(code) {
     if (!code) return null;
     const lower = code.toLowerCase();
     
-    if (lower === 'pt-br') return 'BR_PT';
     if (lower === 'zh-tw' || lower === 'zh-hk') return 'ZH_BG';
     if (lower === 'zh-cn') return 'ZH';
     
@@ -565,7 +563,7 @@ function getByAnyCode(code) {
     if (!code) return null;
     const lowerCode = code.toLowerCase();
     
-    const ownTag = getByAlpha2(lowerCode);
+    const ownTag = getByAlpha2(lowerCode.replace('_', '-'));
     if (ownTag) return ownTag;
 
     if (SPECIAL_CODE_MAPPINGS[lowerCode]) {
@@ -581,6 +579,7 @@ function getByAnyCode(code) {
            getByTvsubtitlesCode(lowerCode) ||
            getByBetaseriesCode(lowerCode) ||
            getBySubdlCode(code) ||
+           getBySubsourceCode(code) ||
            getByName(code) ||
            null;
 }
@@ -772,8 +771,8 @@ function mapStremioToWyzie(code) {
 }
 
 /**
- * Does a subtitle's language satisfy a requested tag? Exact first, then the base
- * language, so pt and pt-BR still serve each other when nothing better exists.
+ * Regional Portuguese preferences require an explicit match. The existing pt
+ * preference also accepts pt-PT, but Brazilian subtitles require opting in.
  * Tolerates either side being alpha2, alpha3B or a regional tag.
  */
 function sameLanguage(requested, subtitleLang) {
@@ -781,8 +780,9 @@ function sameLanguage(requested, subtitleLang) {
     const a = (toCanonical(requested) || String(requested)).toLowerCase();
     const b = (toCanonical(subtitleLang) || String(subtitleLang)).toLowerCase();
     if (a === b) return true;
+    if (a === 'pt-pt' || a === 'pt-br' || b === 'pt-br') return false;
     const baseA = mapStremioToWyzie(a);
-    return !!baseA && baseA === mapStremioToWyzie(b);
+    return !!baseA && baseA === b.split('-')[0];
 }
 
 /**

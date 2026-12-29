@@ -250,7 +250,7 @@ class SubSourceProvider extends BaseProvider {
         return new SubtitleResult({
             id: `subsource-${sub.subtitleId}`,
             url: downloadUrl,
-            language: sub.language,
+            language: lang ? lang.alpha2 : sub.language,
             languageCode: stremioCode,
             source: 'subsource',
             provider: 'subsource',
